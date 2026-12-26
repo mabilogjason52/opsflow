@@ -1,69 +1,193 @@
-import Image from "next/image";
+﻿"use client";
+
+import { useEffect, useState } from "react";
+import {
+  API_URL,
+  checkApiHealth,
+  previewPrice,
+  type PricePreviewResponse,
+} from "@/lib/api";
+
+const STRATEGIES = [
+  { id: "Standard", label: "Standard (0% off)" },
+  { id: "Bulk10", label: "Bulk Order (10% off at 10+ qty)" },
+  { id: "Seasonal15", label: "Seasonal Promo (15% off)" },
+];
 
 export default function Home() {
+  const [apiOnline, setApiOnline] = useState<boolean | null>(null);
+  const [subtotal, setSubtotal] = useState("1000");
+  const [quantity, setQuantity] = useState("10");
+  const [strategy, setStrategy] = useState("Bulk10");
+  const [result, setResult] = useState<PricePreviewResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    checkApiHealth().then(setApiOnline);
+  }, []);
+
+  async function handleCalculate(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await previewPrice(Number(subtotal), Number(quantity), strategy);
+      setResult(data);
+    } catch {
+      setError(`Could not reach ${API_URL}/api/pricing/preview. Make sure the ASP.NET Core API is running.`);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+    <main className="min-h-screen bg-slate-950 text-slate-100 px-6 py-12">
+      <div className="mx-auto max-w-5xl space-y-8">
+        <header className="flex flex-col gap-4 border-b border-slate-800 pb-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
+              OpsFlow Platform
+            </p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight">
+              Inventory, Order &amp; Analytics Dashboard
+            </h1>
+            <p className="mt-1 text-sm text-slate-400">
+              ASP.NET Core 10 (Clean Architecture) · Next.js · SQL Server CTEs · Upstash Redis
+            </p>
+          </div>
+          <div className="flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900 px-4 py-2 text-sm">
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                apiOnline === null
+                  ? "bg-amber-400"
+                  : apiOnline
+                  ? "bg-emerald-400"
+                  : "bg-rose-400"
+              }`}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            <span className="text-slate-300">
+              API: {apiOnline === null ? "Checking..." : apiOnline ? "Online" : "Offline"}
+            </span>
+          </div>
+        </header>
+
+        <section className="grid gap-6 md:grid-cols-3">
+          {[
+            {
+              title: "Clean Architecture",
+              detail: "Domain, Application, Infrastructure & API separated with DI and xUnit tests.",
+            },
+            {
+              title: "SQL Server CTEs",
+              detail: "Recursive category tree + monthly revenue window functions via Dapper.",
+            },
+            {
+              title: "GoF Design Patterns",
+              detail: "Strategy pricing, Factory CSV/JSON export, and Redis Decorator caching.",
+            },
+          ].map((card) => (
+            <div
+              key={card.title}
+              className="rounded-xl border border-slate-800 bg-slate-900/70 p-5"
+            >
+              <h2 className="font-semibold text-sky-300">{card.title}</h2>
+              <p className="mt-2 text-sm text-slate-400">{card.detail}</p>
+            </div>
+          ))}
+        </section>
+
+        <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+          <h2 className="text-xl font-semibold">
+            Live Pricing Calculator{" "}
+            <span className="text-sm font-normal text-slate-400">
+              (GoF Strategy Pattern)
+            </span>
+          </h2>
+          <p className="mt-1 text-sm text-slate-400">
+            Calls <code className="rounded bg-slate-800 px-1.5 py-0.5 text-sky-300">POST /api/pricing/preview</code> on your ASP.NET Core backend.
+          </p>
+
+          <form onSubmit={handleCalculate} className="mt-6 grid gap-4 sm:grid-cols-4">
+            <label className="space-y-1.5 text-sm">
+              <span className="text-slate-300">Subtotal</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={subtotal}
+                onChange={(e) => setSubtotal(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-sky-500"
+              />
+            </label>
+
+            <label className="space-y-1.5 text-sm">
+              <span className="text-slate-300">Total Qty</span>
+              <input
+                type="number"
+                min="0"
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-sky-500"
+              />
+            </label>
+
+            <label className="space-y-1.5 text-sm">
+              <span className="text-slate-300">Pricing Strategy</span>
+              <select
+                value={strategy}
+                onChange={(e) => setStrategy(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-sky-500"
+              >
+                {STRATEGIES.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="flex items-end">
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full rounded-lg bg-sky-500 px-4 py-2 font-medium text-slate-950 transition hover:bg-sky-400 disabled:opacity-60"
+              >
+                {loading ? "Calculating..." : "Preview Price"}
+              </button>
+            </div>
+          </form>
+
+          {error && (
+            <p className="mt-4 rounded-lg border border-rose-800 bg-rose-950/60 px-4 py-3 text-sm text-rose-200">
+              {error}
+            </p>
+          )}
+
+          {result && (
+            <div className="mt-6 grid gap-4 rounded-xl border border-slate-800 bg-slate-950 p-4 sm:grid-cols-4">
+              <div>
+                <p className="text-xs text-slate-400">Strategy Used</p>
+                <p className="mt-1 font-semibold text-sky-300">{result.strategyUsed}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-400">Subtotal</p>
+                <p className="mt-1 font-semibold">{result.subtotal.toFixed(2)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-400">Discount</p>
+                <p className="mt-1 font-semibold text-emerald-400">
+                  -{result.discountAmount.toFixed(2)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-400">Final Total</p>
+                <p className="mt-1 text-lg font-bold">{result.totalAmount.toFixed(2)}</p>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
   );
 }
